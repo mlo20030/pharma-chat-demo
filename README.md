@@ -163,3 +163,4 @@ scripts/
 
 app.py           # Pharma Chat UI (Streamlit)
 ```
+# CI test
