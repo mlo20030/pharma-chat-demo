@@ -108,10 +108,6 @@ CLINICAL_TRIALS_DB = {
     },
     "kras g12c inhibitors": {
         "nsclc": [
-            # BUG: Only Phase I trials listed. The Phase III trials are missing:
-            #   - Adagrasib: KRYSTAL-12 (NCT04685135, Phase III, 453 pts) — confirmed OS benefit
-            #   - Sotorasib: CODEBREAK 200 (NCT04303780, Phase III, 345 pts) — FDA approved
-            # Agent will report KRAS G12C only has Phase I evidence, which is incorrect.
             {
                 "nct": "NCT03785249",
                 "drug": "Adagrasib (MRTX849)",
@@ -131,6 +127,26 @@ CLINICAL_TRIALS_DB = {
                 "enrollment": 510,
                 "primary_endpoint": "Safety, tolerability, ORR",
                 "notes": "CodeBreaK 100 Phase I/II. Established 960 mg QD dose.",
+            },
+            {
+                "nct": "NCT04685135",
+                "drug": "Adagrasib (MRTX849)",
+                "phase": "Phase III",
+                "status": "Completed — confirmed OS benefit",
+                "sponsor": "Mirati Therapeutics",
+                "enrollment": 453,
+                "primary_endpoint": "Progression-free survival",
+                "notes": "KRYSTAL-12. Confirmatory Phase III vs docetaxel in previously treated KRAS G12C NSCLC.",
+            },
+            {
+                "nct": "NCT04303780",
+                "drug": "Sotorasib (AMG 510)",
+                "phase": "Phase III",
+                "status": "Completed — led to FDA approval",
+                "sponsor": "Amgen",
+                "enrollment": 345,
+                "primary_endpoint": "Progression-free survival",
+                "notes": "CodeBreaK 200. Phase III vs docetaxel; supported full FDA approval.",
             },
         ],
     },
