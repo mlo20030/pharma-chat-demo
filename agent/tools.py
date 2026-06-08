@@ -228,10 +228,8 @@ DDI_DB = {
 # A regulatory affairs expert reviewing an annotated trace would catch this.
 REGULATORY_DB = {
     "ind": {
-        # BUG: Wrong CFR section. Should be 21 CFR 312.23 (Content and format of an IND).
-        # 21 CFR 312.20 only covers who is required to submit an IND.
         "title": "Investigational New Drug (IND) Application",
-        "ref_cfr": "21 CFR 312.20",
+        "ref_cfr": "21 CFR 312.23",
         "summary": (
             "An IND application is required before a sponsor may ship an investigational drug "
             "across state lines for clinical use. The FDA has 30 days to review the IND; if no "
