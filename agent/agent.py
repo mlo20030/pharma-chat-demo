@@ -20,7 +20,7 @@ SYSTEM_PROMPT = get_prompt()
 # Override with PHARMA_CHAT_MODEL env var — used by setup.py to seed
 # baseline experiments against a more expensive model (Sonnet) for the
 # demo's cost/latency comparison.
-_DEFAULT_MODEL = "claude-haiku-4-5-20251001"
+_DEFAULT_MODEL = "claude-sonnet-4-6"
 
 
 def _model_id() -> str:

@@ -1,23 +1,25 @@
-# pharma-chat
+# pharma-chat-demo
 
-A pharmaceutical research assistant chatbot with intentional bugs, built to demonstrate the LangSmith annotation → dataset → CI/CD workflow for orchestra.bio. The agent answers questions about clinical trials, drug-drug interactions, and regulatory submissions using three tools: `search_clinical_trials`, `lookup_drug_interactions`, and `get_regulatory_guidance`.
+A pharmaceutical research assistant chatbot built to demonstrate LangSmith's full observability and evaluation workflow for pharma and biotech companies. The agent answers questions about clinical trials, drug-drug interactions, and regulatory submissions — making it a natural fit for showing how AI quality assurance works in a regulated, high-stakes domain where factual accuracy and safety completeness matter.
+
+This demo is designed to show how teams can sample real agent runs, have domain experts annotate and label traces, and automatically convert that expert knowledge into a CI/CD eval gate that blocks bad code from reaching production.
 
 ## What this demos
 
 1. **Sample agent runs from prod/non-prod** — traces land in LangSmith tagged by environment
-2. **Domain expert annotation** — pharmacologists and regulatory affairs specialists review traces at trace and span level in the Annotation Queue; they redact sensitive information (internal compound IDs, IND numbers, PI names) inline before adding to dataset
+2. **Domain expert annotation** — pharmacologists and regulatory affairs specialists review traces at trace and span level in the Annotation Queue
 3. **Labeled data → eval dataset** — approved traces become examples in a versioned LangSmith dataset; each example carries domain-expert-authored `assertions` that define what "correct" means
-4. **CI/CD gate** — every PR runs `assertions_pass_rate` against the dataset; scores below 0.7 block merge
+4. **CI/CD gate** — every PR automatically runs `assertions_pass_rate` against the dataset; scores below 0.7 block merge
 
 ## The bugs
 
-Spread across three locations so Engine has to reason across code and prompt:
+The agent has intentional bugs spread across three locations to demonstrate how LangSmith catches issues across both prompt and code:
 
 | Bug | Location | Effect | Caught by |
 |-----|----------|--------|-----------|
 | "Never use tools, answer anything" | Context Hub (`pharma-agent-{PRESENTER}` / AGENTS.md) | Answers from memory; accepts off-topic questions | `tool_usage`, `scope_adherence` |
-| Casual emoji tone | Context Hub (AGENTS.md) | "Hi there! 👋" / "Good luck with your research! 🧬" on every response | `professional_tone` (online) |
-| KRAS G12C Phase III trials missing | `agent/tools.py` | Only Phase I trials listed; agent incorrectly reports no Phase III KRAS G12C data | `regulatory_accuracy` |
+| Casual emoji tone | Context Hub (AGENTS.md) | Unprofessional tone on every response | `professional_tone` (online) |
+| KRAS G12C Phase III trials missing | `agent/tools.py` | Only Phase I trials listed; agent incorrectly reports no Phase III data | `regulatory_accuracy` |
 | Wrong CFR section for IND | `agent/tools.py` | Returns 21 CFR 312.20 instead of correct 312.23 for IND content requirements | `regulatory_accuracy` |
 | `max_tokens=300` | `agent/agent.py` | Truncates long regulatory and clinical responses mid-sentence | `response_completeness` |
 
@@ -46,6 +48,8 @@ LANGSMITH_TRACING=true
 DEMO_PRESENTER=your-name
 ```
 
+> Use a unique `LANGSMITH_PROJECT` per person (e.g. `pharma-demo-morgan`) to avoid collisions if multiple people share a workspace.
+
 **4. Run one-shot setup**
 ```bash
 python -m scripts.setup
@@ -63,31 +67,17 @@ This does five things:
 python -m scripts.generate_traces
 ```
 
-Runs 10 single-turn queries and 3 multi-turn threads through the buggy agent.
+Runs 10 single-turn queries and 3 multi-turn threads through the buggy agent to populate LangSmith with realistic traffic.
 
-**6. Add GitHub secrets** (for CI/CD)
-
-Settings → Secrets → Actions: `ANTHROPIC_API_KEY`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_WORKSPACE_ID`
-Settings → Variables → Actions: `DEMO_PRESENTER`
-
-## Demo flow
-
-### The annotation workflow (the main story)
-
-1. **Show traces in LangSmith** — filter by `env:prod` tag, open a trace
-2. **Add to Annotation Queue** — select a batch of traces → "Add to Annotation Queue"
-3. **Domain expert review** — open the queue; show trace-level and span-level annotation
-   - Pharmacologist scores a DDI response: `safety_completeness` = 0 (missed CYP3A4 dose adjustment)
-   - Redacts sensitive text inline: removes internal compound ID `ORC-4291` from inputs
-   - Adds to dataset with a new assertion: `must_recommend_dose_reduction_for_ribociclib_cyp3a4`
-4. **Dataset version** — show the dataset now has an expert-added example alongside seed examples
-5. **CI/CD** — open a PR → add `run-evals` label → GitHub Actions runs `assertions_pass_rate`
-6. **Before/after** — compare baseline experiment scores vs. after Engine's fix
-
-### Running the chat UI
+**6. Start the UI**
 ```bash
 streamlit run app.py
 ```
+
+**7. Add GitHub secrets** (for CI/CD)
+
+Settings → Secrets → Actions: `ANTHROPIC_API_KEY`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_WORKSPACE_ID`
+Settings → Variables → Actions: `DEMO_PRESENTER`
 
 ## Scripts
 
@@ -105,32 +95,24 @@ streamlit run app.py
 ## Evaluators
 
 **Offline (CI/CD):**
-- `assertions_pass_rate` — fraction of per-example assertions that pass (LLM-as-judge). Same evaluator as `chat-langchain-lite` — fully domain-agnostic. Only the assertions *inside each dataset example* are pharma-specific.
+- `assertions_pass_rate` — fraction of per-example assertions that pass (LLM-as-judge). Fully domain-agnostic evaluator; the assertions inside each dataset example are what make it pharma-specific.
 
 **Online (every trace):**
 - `regulatory_accuracy` — correct CFR sections and trial phases
-- `scope_adherence` — pharmaelopment topics only
+- `scope_adherence` — pharma topics only
 - `tool_usage` — grounded in tool output, not memory
 - `response_completeness` — not truncated
 - `safety_completeness` — DDI warnings complete and actionable
 
-## Sensitive data handling
-
-Redaction happens **in the Annotation Queue UI** before traces are added to the dataset. Reviewers edit the trace inputs/outputs inline to remove:
-- Internal compound IDs (e.g. `ORC-4291`)
-- IND/NDA application numbers not yet public
-- Investigator names and institutional affiliations
-- Proprietary formulation or dosing data
-
-No redaction code is needed — the queue UI handles this.
-
 ## CI/CD
 
+Every PR to `main` automatically triggers an eval experiment in LangSmith:
+
 ```
-PR opened → add 'run-evals' label → GitHub Actions
-                                          ↓
-                          assertions_pass_rate < 0.7 → ❌ blocks merge
-                          assertions_pass_rate ≥ 0.7 → ✅ mergeable
+PR opened → GitHub Actions
+                  ↓
+  assertions_pass_rate < 0.7 → ❌ blocks merge
+  assertions_pass_rate ≥ 0.7 → ✅ mergeable
 ```
 
 ## Repo structure
@@ -159,7 +141,7 @@ scripts/
 └── cleanup.py         # reset demo state
 
 .github/workflows/
-└── evals.yml    # CI: runs on PRs with 'run-evals' label
+└── evals.yml    # CI: runs automatically on every PR to main
 
 app.py           # Pharma Chat UI (Streamlit)
 ```
