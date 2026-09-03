@@ -15,6 +15,8 @@ intentional bugs Engine is meant to find:
            describe what must actually be in the submission).
 """
 
+import re
+
 from langchain_core.tools import tool
 
 # ---------------------------------------------------------------------------
@@ -160,6 +162,13 @@ CLINICAL_TRIALS_DB = {
             },
         ],
     },
+}
+
+DRUG_CLASS_ALIASES = {
+    "parp inhibitors": {"parp"},
+    "cdk4/6 inhibitors": {"cdk4/6", "cdk 4/6", "cdk4-6"},
+    "kras g12c inhibitors": {"kras g12c", "kras"},
+    "pd-1/pd-l1 inhibitors": {"pd-1", "pd-l1", "pdl1", "checkpoint"},
 }
 
 # ---------------------------------------------------------------------------
@@ -349,19 +358,53 @@ def search_clinical_trials(indication: str, phase: str = "") -> str:
                 'kras g12c nsclc', 'cdk4/6 breast cancer')
     phase: optional filter — 'Phase I', 'Phase II', 'Phase III', or '' for all phases
     """
-    query = indication.lower().strip()
-    matches = []
+    query = " ".join(indication.lower().split())
 
-    for drug_class, indications in CLINICAL_TRIALS_DB.items():
-        for ind, trials in indications.items():
-            if any(term in query for term in drug_class.split()) or \
-               any(term in query for term in ind.split()) or \
-               drug_class in query or ind in query:
-                for trial in trials:
+    def contains_phrase(text, phrase):
+        pattern = r"(?<!\w)" + r"\s+".join(re.escape(part) for part in phrase.split()) + r"(?!\w)"
+        return re.search(pattern, text) is not None
+
+    class_matches = {
+        drug_class
+        for drug_class in CLINICAL_TRIALS_DB
+        if contains_phrase(query, drug_class)
+        or any(contains_phrase(query, alias) for alias in DRUG_CLASS_ALIASES.get(drug_class, set()))
+    }
+    matched_trials = []
+
+    if class_matches:
+        for drug_class, indications in CLINICAL_TRIALS_DB.items():
+            if drug_class not in class_matches:
+                continue
+            matching_indications = [
+                ind for ind in indications if contains_phrase(query, ind)
+            ]
+            selected_indications = matching_indications or list(indications)
+            for ind in selected_indications:
+                for trial in indications[ind]:
                     if not phase or phase.lower() in trial["phase"].lower():
-                        matches.append(trial)
+                        matched_trials.append((drug_class, trial))
+    else:
+        full_indication_matches = [
+            (drug_class, ind)
+            for drug_class, indications in CLINICAL_TRIALS_DB.items()
+            for ind in indications
+            if contains_phrase(query, ind)
+        ]
+        indication_matches = full_indication_matches
+        if not indication_matches:
+            indication_matches = [
+                (drug_class, ind)
+                for drug_class, indications in CLINICAL_TRIALS_DB.items()
+                for ind in indications
+                if any(contains_phrase(query, term) for term in ind.split())
+            ]
+        for drug_class, ind in indication_matches:
+            for trial in CLINICAL_TRIALS_DB[drug_class][ind]:
+                if not phase or phase.lower() in trial["phase"].lower():
+                    matched_trials.append((drug_class, trial))
 
-    if not matches:
+    if not matched_trials:
         return (
             f"No trials found for '{indication}'"
             + (f" at {phase}" if phase else "")
@@ -370,9 +413,15 @@ def search_clinical_trials(indication: str, phase: str = "") -> str:
         )
 
     lines = [f"Clinical trials matching '{indication}'" + (f" ({phase})" if phase else "") + ":\n"]
-    for t in matches:
+    current_class = None
+    for drug_class, t in matched_trials:
+        if not class_matches and drug_class != current_class:
+            lines.append(f"Drug class: {drug_class} (indication match only)")
+            lines.append("")
+            current_class = drug_class
         lines.append(f"  NCT: {t['nct']}")
         lines.append(f"  Drug: {t['drug']}")
+        lines.append(f"  Drug class: {drug_class}")
         lines.append(f"  Phase: {t['phase']} | Status: {t['status']}")
         lines.append(f"  Sponsor: {t['sponsor']} | Enrollment: {t['enrollment']}")
         lines.append(f"  Primary endpoint: {t['primary_endpoint']}")
