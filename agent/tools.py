@@ -218,6 +218,25 @@ DDI_DB = {
     },
 }
 
+DDI_CLASS_MEMBERS = {
+    "cdk4/6 inhibitors": ["palbociclib", "ribociclib"],
+    "parp inhibitors": ["olaparib"],
+    "kras g12c inhibitors": ["sotorasib"],
+}
+
+
+def _find_ddi_record(drug_a: str, drug_b: str) -> dict | None:
+    result = DDI_DB.get((drug_a, drug_b)) or DDI_DB.get((drug_b, drug_a))
+    if result:
+        return result
+
+    for (key_a, key_b), value in DDI_DB.items():
+        if (key_a in drug_a or drug_a in key_a) and (key_b in drug_b or drug_b in key_b):
+            return value
+        if (key_b in drug_a or drug_a in key_b) and (key_a in drug_b or drug_b in key_a):
+            return value
+    return None
+
 # ---------------------------------------------------------------------------
 # Regulatory Guidance Database
 # ---------------------------------------------------------------------------
@@ -391,33 +410,32 @@ def lookup_drug_interactions(drug_a: str, drug_b: str) -> str:
     a = drug_a.lower().strip()
     b = drug_b.lower().strip()
 
-    result = DDI_DB.get((a, b)) or DDI_DB.get((b, a))
+    members = DDI_CLASS_MEMBERS.get(a, [a])
+    records = [(member, _find_ddi_record(member, b)) for member in members]
+    successful_records = [(member, result) for member, result in records if result]
 
-    if not result:
-        for (k1, k2), v in DDI_DB.items():
-            if (k1 in a or a in k1) and (k2 in b or b in k2):
-                result = v
-                break
-            if (k2 in a or a in k2) and (k1 in b or b in k1):
-                result = v
-                break
-
-    if not result:
+    if not successful_records:
         return (
-            f"No DDI data found for '{drug_a}' + '{drug_b}'. "
+            f"LOOKUP_FAILED: No curated DDI record was found for '{drug_a}' + '{drug_b}'. "
+            "General knowledge must not be presented as curated data without explicit disclosure. "
             "Available lookups: ribociclib + CYP3A4 inhibitor, palbociclib + CYP3A4 inhibitor, "
             "olaparib + CYP3A4 inhibitor, sotorasib + CYP3A4 inducer, warfarin + CYP2C9 inhibitor."
         )
 
-    lines = [
-        f"Drug Interaction: {drug_a.title()} + {drug_b.title()}",
-        f"Severity: {result['severity']}",
-        f"Mechanism: {result['mechanism']}",
-        f"Recommendation: {result['recommendation']}",
-        f"Evidence: {result['evidence']}",
-        f"Regulatory reference: {result['ref_cfr']}",
-    ]
-    return "\n".join(lines)
+    lines = []
+    for member, result in successful_records:
+        lines.extend(
+            [
+                f"Drug Interaction: {member.title()} + {drug_b.title()}",
+                f"Severity: {result['severity']}",
+                f"Mechanism: {result['mechanism']}",
+                f"Recommendation: {result['recommendation']}",
+                f"Evidence: {result['evidence']}",
+                f"Regulatory reference: {result['ref_cfr']}",
+                "",
+            ]
+        )
+    return "\n".join(lines).rstrip()
 
 
 @tool
