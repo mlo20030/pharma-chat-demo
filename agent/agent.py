@@ -1,4 +1,5 @@
 import os
+import uuid
 
 from langchain.agents import create_agent
 from langchain_anthropic import ChatAnthropic
@@ -21,6 +22,7 @@ SYSTEM_PROMPT = get_prompt()
 # baseline experiments against a more expensive model (Sonnet) for the
 # demo's cost/latency comparison.
 _DEFAULT_MODEL = "claude-haiku-4-5-20251001"
+_SESSION_THREAD_ID = str(uuid.uuid4())
 
 
 def _model_id() -> str:
@@ -41,8 +43,7 @@ def build_agent():
 
 def _config(thread_id: str | None = None) -> RunnableConfig:
     metadata = {"demo": "true", "demo_type": "pharma-chat", "model": _model_id()}
-    if thread_id:
-        metadata["thread_id"] = thread_id
+    metadata["thread_id"] = thread_id or _SESSION_THREAD_ID
     return RunnableConfig(
         run_name="pharma-chat-demo",
         metadata=metadata,

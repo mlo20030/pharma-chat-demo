@@ -70,7 +70,7 @@ def main():
         question = query["question"]
         print(f"[{i+1}/{len(QUERIES)}] {question[:70]}...")
         try:
-            result = invoke_agent(question=question)
+            result = invoke_agent(question=question, thread_id=str(uuid.uuid4()))
             response = result["output"]
             print(f"  → {response[:100].replace(chr(10), ' ')}{'...' if len(response) > 100 else ''}\n")
         except Exception as e:

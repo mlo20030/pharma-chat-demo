@@ -23,6 +23,7 @@ import json
 import os
 import sys
 import requests
+import uuid
 from datetime import datetime, timezone
 from dotenv import load_dotenv
 
@@ -123,7 +124,10 @@ EVALUATORS = [
 def ensure_project_exists() -> None:
     from agent.agent import invoke_agent
     print(f"\n[1/4] Creating LangSmith project '{PROJECT_NAME}'...")
-    invoke_agent("What PARP inhibitors are approved for ovarian cancer?")
+    invoke_agent(
+        "What PARP inhibitors are approved for ovarian cancer?",
+        thread_id=str(uuid.uuid4()),
+    )
     print(f"  Project '{PROJECT_NAME}' is ready.")
 
 
