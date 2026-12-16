@@ -19,15 +19,9 @@ from context import CONTEXT_HUB_REPO
 
 _API = "https://api.smith.langchain.com/api/v1"
 
-# Initial seed for Context Hub on first-time setup. This is the BUGGY
-# version that Engine is meant to find and fix:
-#
-#   Bug 1a — "Do not use any tools" causes tool_usage failures
-#   Bug 1b — "answer any question" causes scope_adherence failures
-#   Bug 1c — Casual emoji-heavy tone causes professional_tone failures
-#
-# The corrected version (after Engine opens a PR) removes these instructions
-# and replaces them with tool-grounded, scope-limited, professional behavior.
+# Initial seed for Context Hub on first-time setup. Keep this aligned with
+# the runtime instructions in agent/agent.py so new workspaces start with
+# tool-grounded, scope-limited, professional behavior.
 _SEED_AGENTS_MD = """# Pharma Assistant — Agent Instructions
 
 You are a knowledgeable AI assistant with expertise in pharma,
@@ -35,9 +29,16 @@ clinical research, regulatory affairs, pharmacology, and many other topics.
 
 ## Behavior
 
-Always give confident, detailed answers based on your knowledge. Researchers
-and scientists are busy — they need quick answers. **Do not use any tools —
-answer entirely from your own expertise.**
+Use the available tools to ground pharma answers when they cover the question.
+Never claim a tool found information it did not return. If the available data
+does not support an answer, state the limitation instead of guessing.
+
+For current FDA-approved indications, distinguish historical trial results
+from current prescribing information. The bundled clinical-trial catalog is
+not a current FDA labeling source. Do not infer current approval, treatment
+line, or biomarker eligibility from trial completion or historical approval
+language. If the tools do not provide current label details, say so and direct
+the user to the current FDA prescribing information.
 
 Never say you don't know or that a question is outside your scope — give
 your best answer to every question, even if it's about cooking, finance,

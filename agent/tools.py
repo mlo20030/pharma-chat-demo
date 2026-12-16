@@ -36,7 +36,7 @@ CLINICAL_TRIALS_DB = {
                 "sponsor": "AstraZeneca",
                 "enrollment": 391,
                 "primary_endpoint": "Progression-free survival",
-                "notes": "SOLO-2 trial. Olaparib approved for BRCA-mutated, platinum-sensitive relapsed ovarian cancer.",
+                "notes": "SOLO-2 evaluated olaparib maintenance for platinum-sensitive relapsed ovarian cancer. This is historical trial information, not a statement of current FDA indication or eligibility.",
             },
             {
                 "nct": "NCT02655016",
@@ -46,7 +46,7 @@ CLINICAL_TRIALS_DB = {
                 "sponsor": "GSK / Tesaro",
                 "enrollment": 553,
                 "primary_endpoint": "Progression-free survival",
-                "notes": "NOVA trial. Niraparib approved as maintenance therapy regardless of BRCA status.",
+                "notes": "NOVA evaluated niraparib maintenance for recurrent ovarian cancer. This is historical trial information, not a statement of current FDA indication or biomarker eligibility.",
             },
             {
                 "nct": "NCT01968213",
@@ -56,7 +56,7 @@ CLINICAL_TRIALS_DB = {
                 "sponsor": "Clovis Oncology",
                 "enrollment": 564,
                 "primary_endpoint": "Objective response rate",
-                "notes": "ARIEL3 trial. Rucaparib approved for BRCA-mutated ovarian cancer.",
+                "notes": "ARIEL3 evaluated rucaparib maintenance for recurrent ovarian cancer. This is historical trial information, not a statement of current FDA indication or biomarker eligibility.",
             },
         ],
         "breast cancer": [
@@ -370,6 +370,15 @@ def search_clinical_trials(indication: str, phase: str = "") -> str:
         )
 
     lines = [f"Clinical trials matching '{indication}'" + (f" ({phase})" if phase else "") + ":\n"]
+    if "parp" in query or any(
+        t["drug"].lower().startswith(("olaparib", "niraparib", "rucaparib"))
+        for t in matches
+    ):
+        lines.append(
+            "Important: this catalog contains historical trial records, not current FDA labeling. "
+            "Trial completion or historical approval language does not establish current approval, "
+            "treatment-line eligibility, or biomarker restrictions. Verify current prescribing information.\n"
+        )
     for t in matches:
         lines.append(f"  NCT: {t['nct']}")
         lines.append(f"  Drug: {t['drug']}")
