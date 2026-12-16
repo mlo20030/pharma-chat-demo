@@ -14,7 +14,7 @@ Spread across three locations so Engine has to reason across both code and promp
 | Casual emoji tone | Context Hub (AGENTS.md) | "Hi there! 👋" on every response | `professional_tone` |
 | KRAS G12C Phase III trials missing | `agent/tools.py` | Only Phase I listed; agent reports no Phase III data | `regulatory_accuracy` |
 | Wrong CFR section for IND | `agent/tools.py` | Returns 21 CFR 312.20 instead of 312.23 | `regulatory_accuracy` |
-| `max_tokens=300` | `agent/agent.py` | Truncates long regulatory responses mid-sentence | `response_completeness` |
+| `max_tokens=4096` | `agent/agent.py` | Allows detailed regulatory responses to finish within the output budget | `response_completeness` |
 
 ## Setup
 

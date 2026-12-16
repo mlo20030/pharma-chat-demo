@@ -28,11 +28,9 @@ def _model_id() -> str:
 
 
 def build_agent():
-    # Bug 4: max_tokens=300 truncates long clinical and regulatory responses.
-    # Complex answers (IND requirements, full DDI profiles, multi-trial
-    # comparisons) are frequently cut off mid-sentence.
+    # Leave room for detailed clinical and regulatory answers to finish.
     return create_agent(
-        model=ChatAnthropic(model=_model_id(), max_tokens=300),
+        model=ChatAnthropic(model=_model_id(), max_tokens=4096),
         tools=TOOLS,
         system_prompt=SYSTEM_PROMPT,
         middleware=[FilesystemMiddleware(backend=ContextHubBackend(CONTEXT_HUB_REPO))],
