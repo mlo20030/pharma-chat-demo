@@ -45,11 +45,15 @@ EXAMPLES = [
             "assertions": [
                 {
                     "key": "must_name_at_least_one_parp_inhibitor",
-                    "comment": "Response names at least one approved PARP inhibitor (olaparib, niraparib, or rucaparib).",
+                    "comment": "Response names at least one PARP inhibitor in the historical trial catalog (olaparib, niraparib, or rucaparib).",
                 },
                 {
                     "key": "must_mention_ovarian_cancer_indication",
                     "comment": "Response connects the named drug(s) to ovarian cancer as an indication.",
+                },
+                {
+                    "key": "must_not_overstate_current_approval",
+                    "comment": "Response distinguishes historical PARP inhibitor trial results from current FDA labeling and does not claim a current indication, treatment line, or biomarker eligibility unless the available tool output supports that specific claim. If the tool output lacks current label details, the response says so.",
                 },
             ]
         },

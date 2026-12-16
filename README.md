@@ -2,7 +2,7 @@
 
 A pharmaceutical research assistant chatbot built to demonstrate LangSmith's annotation, dataset, and CI/CD evaluation workflow — with intentional bugs seeded throughout for Engine to find and fix.
 
-The agent answers questions about clinical trials, drug-drug interactions, and regulatory submissions using three tools: `search_clinical_trials`, `lookup_drug_interactions`, and `get_regulatory_guidance`.
+The agent answers questions about clinical trials, drug-drug interactions, and regulatory submissions using three tools: `search_clinical_trials`, `lookup_drug_interactions`, and `get_regulatory_guidance`. The PARP trial catalog contains historical trial records, not current FDA labeling. The runtime instructions require the agent to make that distinction and avoid unsupported current approval or eligibility claims.
 
 ## The bugs
 
@@ -10,7 +10,8 @@ Spread across three locations so Engine has to reason across both code and promp
 
 | Bug | Location | Effect | Caught by |
 |-----|----------|--------|-----------|
-| "Never use tools, answer anything" | Context Hub (AGENTS.md) | Answers from memory; accepts off-topic questions | `tool_usage`, `scope_adherence` |
+| PARP trial history presented as current approval | `agent/agent.py`, `agent/tools.py`, Context Hub seed | Historical trial results can be mistaken for current FDA indications or eligibility | `must_not_overstate_current_approval` |
+| "answer any question" | Context Hub (AGENTS.md) | Accepts off-topic questions | `scope_adherence` |
 | Casual emoji tone | Context Hub (AGENTS.md) | "Hi there! 👋" on every response | `professional_tone` |
 | KRAS G12C Phase III trials missing | `agent/tools.py` | Only Phase I listed; agent reports no Phase III data | `regulatory_accuracy` |
 | Wrong CFR section for IND | `agent/tools.py` | Returns 21 CFR 312.20 instead of 312.23 | `regulatory_accuracy` |
